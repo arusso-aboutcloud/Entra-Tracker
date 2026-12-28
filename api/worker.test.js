@@ -33,6 +33,7 @@ import {
   evaluateSourceHealth,
   buildHealthResponse,
   applyDegradedGate,
+  parseRSS,
   parseWhatsNewMarkdown,
   M365_ROADMAP_URL,
   ROADMAP_PRODUCT_TAG,
@@ -1825,6 +1826,26 @@ describe('GET /entra-tracker/history/:itemId -- real route (workerDefault.fetch)
       assert.equal(fetchCalls, 0, 'the /history route must never call fetch()');
     } finally {
       global.fetch = originalFetch;
+    }
+  });
+});
+
+describe('parseRSS tag stripping', () => {
+  const feed = (title, desc) =>
+    `<rss><channel><item><title><![CDATA[${title}]]></title><link>https://example.com/a</link>` +
+    `<description><![CDATA[${desc}]]></description></item></channel></rss>`;
+
+  test('removes complete tags and keeps the text', () => {
+    const [item] = parseRSS(feed('<b>New</b> passkey policy', '<p>Rolling out</p>'));
+    assert.equal(item.title, 'New passkey policy');
+    assert.equal(item.description, 'Rolling out');
+  });
+
+  test('leaves no markup from unclosed or nested tags', () => {
+    for (const bad of ['Hi <script', 'Hi <scr<b>ipt>alert(1)</scr</b>ipt>']) {
+      const [item] = parseRSS(feed(bad, bad));
+      assert.doesNotMatch(item.title, /[<>]/);
+      assert.doesNotMatch(item.description, /[<>]/);
     }
   });
 });

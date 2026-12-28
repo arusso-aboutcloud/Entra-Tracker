@@ -1442,6 +1442,12 @@ function parseFSLogixDocs(html) {
   return results;
 }
 
+// Strips tags, then any leftover angle bracket: an unclosed tag such as
+// "<script" does not match the tag pattern and would otherwise survive.
+function stripRssTags(s, replacement) {
+  return s.replace(/<[^>]+>/g, replacement).replace(/[<>]/g, replacement);
+}
+
 function parseRSS(xml) {
   const items = [];
 
@@ -1471,12 +1477,12 @@ function parseRSS(xml) {
       pub   = (item.match(/<pubDate>(.*?)<\/pubDate>/s) || [])[1] || '';
     }
 
-    const clean = title.replace(/<[^>]+>/g, '').trim();
+    const clean = stripRssTags(title, '').trim();
     if (!clean) continue;
     items.push({
       title:       clean,
       link:        link.trim(),
-      description: desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600),
+      description: stripRssTags(desc, ' ').replace(/\s+/g, ' ').trim().slice(0, 600),
       pubDate:     pub.trim()
     });
   }
@@ -2970,6 +2976,7 @@ export {
   makeId,
   fnv1a,
   applyDiff,
+  parseRSS,
   parseWhatsNewMarkdown,
   parseDocsChangelog,
   parseFSLogixDocs,
